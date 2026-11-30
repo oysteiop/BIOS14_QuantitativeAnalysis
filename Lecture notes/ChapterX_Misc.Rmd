@@ -1,0 +1,151 @@
+---
+title: "Processing and Analysis of Biological Data"
+subtitle: "Polynomials, interactions and offsets"
+author: "Øystein H. Opedal, Department of Biology, Lund University"
+date: "`r Sys.Date()`"
+output: pdf_document
+fig_caption: yes
+pandoc_args: ["--wrap=none"]
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Extending the linear predictor
+
+So far we have mostly worked with additive continuous predictor variables, except when fitting interactions involving at least one factor in ANOVA and ANCOVA-style analyses. In those cases interaction terms are fairly straigthforward to interpret as, for example, a difference in slope among groups in ANCOVA. We can, however, also fit interaction terms between continuous predictors. Furthermore, the predictor variables in a (generalized) linear (mixed) model may include polynomial terms that add more flexibility to the fitted regressions by considering, e.g., unimodal responses.
+
+In this tutorial we will consider examples of interaction and polynomial terms and how they can be interpreted biologically. We will also briefly consider a special class of predictor terms, *offsets' that can be useful in specific situations.
+
+As an example, we will return once again to the dataset on Eulaema nigrita from the Brazilian Atlantic Forest, this time considering more complex models involving interactions, polynomials, and offsets.
+
+The following examples also include fitting generalized linear mixed models and selecting models with AIC, and hence sums up many of the topics we have discussed in the course.
+
+We start by fitting two baseline models, a null model considering only the linear effect of sampling effort and random intercepts for study areas, and a model considering the effect of mean annual precipitation, forest cover, and land-use heterogeneity. We compare them using AIC.
+
+```{r}
+library(glmmTMB)
+dat = read.csv("datasets/Eulaema.csv")
+
+m0 = glmmTMB(Eulaema_nigrita~effort + (1|SA), family="nbinom2", data=dat)
+m1 = glmmTMB(Eulaema_nigrita~effort+MAP+forest.+lu_het + (1|SA), family="nbinom2", data=dat)
+AIC(m0, m1)
+```
+
+The more complex model is clearly supported by having a much lower AIC value than the null model.
+
+Let us now consider a square term for forest cover, to ask whether there is support for a unimodal response to forest cover (hence that the species is more common in areas of intermediate forest cover).
+
+```{r}
+m2 = glmmTMB(Eulaema_nigrita~effort+MAP+forest.+I(forest.^2)+lu_het + (1|SA), 
+             family="nbinom2", data=dat)
+AIC(m0, m1, m2)
+```
+
+The square term for forest cover is also supported, as indicated by an AIC value slightly more than 2 units less than the previous model. The same can be seen with a *likelihood-ratio test*, which compare nested models by comparing two times the change in log likelihood to a Chi-distribution with degrees of freedom equal to the difference in the number of parameters. 
+
+```{r}
+anova(m1, m2)
+```
+
+
+Next, we consider a potential interaction between forest cover and land-use heterogeneity. The biological justification for this could be that, perhaps, land-use heterogeneity matters when forest cover is rather low, but less so when forest cover is high.
+
+```{r}
+m3 = glmmTMB(Eulaema_nigrita~effort+MAP+forest.*lu_het+ (1|SA), family="nbinom2", data=dat)
+AIC(m0, m1, m2, m3)
+```
+
+The interaction term is not supported, because the AIC value is only slightly lower than the additive model (model 1).
+
+To illustrate the differences between our different candidate models, we can make predictions for each model and plot them together in the same graph.
+
+```{r, fig.height=4.5, fig.width=4.5}
+plot(dat$forest., sqrt(dat$Eulaema_nigrita), las=1,
+     xlab="Forest cover", ylab="E. nigrita abundance")
+
+newforest = seq(min(dat$forest.), max(dat$forest.), length.out=100)
+neweffort = rep(mean(dat$effort), 100)
+newMAP = rep(mean(dat$MAP), 100)
+newLU = rep(mean(dat$lu_het), 100)
+newSA = rep(NA, 100)
+pred = predict(m0, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2)
+
+pred = predict(m1, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2, col=2)
+
+pred = predict(m2, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2, col=3)
+
+pred = predict(m3, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2, col=4)
+
+
+```
+
+These regression lines illustrate the effect of forest cover while all other terms in each model is held constant at their mean. To understand the meaning of an interaction, we can make predictions for the effect of forest cover while setting land-use heterogeneity to its minimum, mean, and maximum values.
+
+```{r, fig.height=4.5, fig.width=4.5}
+plot(dat$forest., sqrt(dat$Eulaema_nigrita), las=1,
+     xlab="Forest cover", ylab="E. nigrita abundance")
+
+newforest = seq(min(dat$forest.), max(dat$forest.), length.out=100)
+neweffort = rep(mean(dat$effort), 100)
+newMAP = rep(mean(dat$MAP), 100)
+newLU = rep(mean(dat$lu_het), 100)
+newSA = rep(NA, 100)
+pred = predict(m3, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2)
+
+newLU = rep(min(dat$lu_het), 100)
+pred = predict(m3, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2, col=2)
+
+newLU = rep(max(dat$lu_het), 100)
+pred = predict(m3, newdata=list(effort=neweffort, MAP=newMAP, 
+                                forest.=newforest, lu_het=newLU, SA=newSA), 
+               type="response")
+lines(newforest, sqrt(pred), lwd=2, col=3)
+
+```
+
+## Offset variables
+Offset variables are special variables with a slope fixed to one. They can be used when we *know* that the value of the response variable is directly dependent on another variable, but we are not interested in estimating that effect. We do, however, want to include the second variable in the model, so that we estimate other parameters of the model while accounting for the dependency. We can think about this, at least conceptually, as analogous to dividing the response variable by the second variable. In our example analyses, it could be an option to treat sampling effort as an offset. Below we fit this candidate model and compare it to the previous null model.
+
+```{r}
+m5 = glmmTMB(Eulaema_nigrita~offset(effort) + (1|SA), family="nbinom2", data=dat)
+AIC(m0, m5)
+```
+
+The model fit is much worse when treating effort as an offset variable. Hence, despite "saving" one parameter, the information contained in the estimated slope is more than enough to compensate for this. Again, we can illustrate the two models as separate regression lines.
+
+```{r, fig.height=4.5, fig.width=4.5}
+plot(dat$effort, sqrt(dat$Eulaema_nigrita), las=1,
+     xlab="Forest cover", ylab="E. nigrita abundance")
+
+neweffort = seq(min(dat$effort), max(dat$effort), length.out=100)
+newSA = rep(NA, 100)
+pred = predict(m0, newdata=list(effort=neweffort, SA=newSA), 
+               type="response")
+lines(neweffort, sqrt(pred), lwd=2)
+
+pred = predict(m5, newdata=list(effort=neweffort, SA=newSA), 
+               type="response")
+lines(neweffort, sqrt(pred), lwd=2, col=2)
+
+```
+

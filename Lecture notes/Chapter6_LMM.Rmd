@@ -148,7 +148,12 @@ y_hat = predict(m, newdata=list(x1=newx, groupID=rep("Group5",200)), re.form=NUL
 EXERCISE: Fit a naïve linear model to the same data and evaluate how the two fitted models differ.
 
 ### Model fit in mixed models
-In mixed models, we can 
+In mixed models, we can measure model fit while either considering or not considering the contribution of the random effects. Using the `r.squaredGLMM` function, we obtain two different $r^2$ values, where the *marginal* $r^2$, $r^2_M$, measures the variance explained by the fixed effects only. The *conditional* $r^2$, $r^2_C$, measures the variance explained by both the fixed and random effects together.
+
+```{r}
+library(MuMIn)
+r.squaredGLMM(m)
+```
 
 ### Data exercise: random-intercept models
 Pick any of the datasets we have worked with in the course that includes at least one grouping variable, and perform a random-intercept analysis (regression, ANCOVA or ANOVA). Produce relevant summary statistics and interpret the results biologically and statistically.

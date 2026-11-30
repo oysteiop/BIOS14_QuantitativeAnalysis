@@ -27,15 +27,15 @@ Due to the many problems with P-values, information criteria have emerged as an 
 
 The most common information criterion in frequentist statistics is the $AIC$, the 'Akaike Information Criterion' defined as $AIC = -2ln(\hat{L})+2k$, where $ln(\hat{L})$ is the log likelihood of the model and $k$ is the number of free parameters in the model. Recall that the likelihood represents the probability of the data given some parameters, and is what is maximized when we fit models with maximum likelihood. The lower the AIC value, the better the model.
 
-Because the AIC value is directly based on the (log) likelihood, it is important that the candidate models are fitted to the same data. Thus, if we have missing values for some predictors, we should remove those observations completely before fitting the candidate models (using e.g. the `na.omit` function in `R`).
+Because the AIC value is directly based on the (log) likelihood, it is important that the candidate models are fitted to the same data. Thus, if we have missing values for some predictors, we must usually remove those observations completely before fitting the candidate models (using e.g. the `na.omit` function in `R`).
 
 When we have relatively small data sets, it turns out that the standard $AIC$ tends to select overly complex models. It is therefore recommended to introduce some extra penalty for extra parameters, yielding the finite-sample corrected $AIC$, $AICc$:
 
 $$AICc = AIC + \frac{2k(k+1)}{n-k-1}$$
 
-A rule of thumb is that the $AICc$ should be used when the ratio $n/k$ is greater than 40, i.e. when we have less than 40 data points per estimated parameter.
+A rule of thumb is that the $AICc$ should be used when the ratio $n/k$ is less than 40, i.e. when we have less than 40 data points per estimated parameter.
 
-The AIC values of several models are often summarized as differences, $\Delta{AIC}$, from the highest ranked model. Another way to quantify the relative performance of a set of candidate model is to compute weights as
+The AIC values of several models are often summarized as differences, $\Delta{AIC}$, from the highest ranked model (the "best" model out of those considered). Another way to quantify the relative performance of a set of candidate models is to compute weights as
 
 $w_i = \frac{exp(-\frac{1}{2}\Delta_i)}{\sum_{r=1}^R exp(-\frac{1}{2}\Delta_r)}$
 
@@ -66,10 +66,10 @@ AICTab$w = round(lh/sum(lh), 2)
 AICTab
 ```
 
-As expected, the likelihood is greater (less negative) for the more complex model ($m1$), but after penalizing for the number of parameters, $m2$ is the highest ranked and thus best supported. A traditional rule of thumb has been that 2 $AIC$ units indicates strong support. A difference of 2 $AIC$ units corresponds roughly to where a *likelihood ratio test* would be statistically significant (read P<0.05), so this practice in one way defeats the purpose of moving from significance testing to model comparison. However, AIC comparisons could allow us to compare a null model to a more complex model (with more than one additional parameter), and hence provide support for a specific biological model over a null model.
+As expected, the likelihood is greater (less negative) for the more complex model ($m1$), but after penalizing for the number of parameters, $m2$ is the highest ranked and thus best supported. A traditional rule of thumb has been that 2 $AIC$ units indicates strong support. A difference of 2 $AIC$ units corresponds roughly to where a *likelihood ratio test* would be statistically significant (read P<0.05), so this practice in one way defeats the purpose of moving from significance testing to model comparison. However, AIC comparisons could allow us to compare a null model to a more complex model (with more than one additional parameter), and hence provide support for a specific biological model over a null model, even if some of the terms of the biological model is not individually supported.
 
 ### Data exercise: Model selection
-Pick any of the datasets we have worked with in this course that includes more than one candidate predictor variable. Use AIC to perform model selection, produce a neat summary table with an informative legend, and interpret the results (biologically and statistically).
+Return to the *Eulaema* dataset from the GLM exercise. Formulate a set of competing biological hypothesis, use AIC to perform model selection, rank the support for each model and compare them to a null model (intercept only). Produce a neat summary table with an informative header, and interpret the results (biologically and statistically).
 
 ## Model selection in linear mixed models
 When we are working with mixed models, a couple of additional complications emerges in terms of model selection. First, model selection can in principle involve both fixed and random effects. Although random effects are often (or even usually) included because we specifically want to estimate the variance associated with it, or because of our knowledge of the data structure (e.g. avoiding pseudoreplication), there are cases where we want to compare models that differ in random-effect structure. The general recommendation in these cases is to perform model selection for the fixed and random effects separately, for example by first choosing random structure while keeping the fixed effects constant, and then choosing fixed effects while keeping the chosen random structure constant.
@@ -79,4 +79,3 @@ Second, when performing model selection (at least for fixed effects), we must co
 A general approach to fixed-effects AIC model selection in mixed models is thus to select the highest ranked model based on models fitted with ML, and then refit the highest ranked model with REML to obtain the parameter estimates.
 
 For choosing random structures either ML or REML can be used (as long as the fixed effects are kept constant), with REML sometimes recommended.
-
